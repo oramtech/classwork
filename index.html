@@ -21,6 +21,9 @@
   --on-accent: #FFFFFF;
   --accent-tint: #F8EAF1;
   --focus: #1B0C41;
+  --ok: #1B7A4B;
+  --ok-tint: #E4F4EA;
+  --on-ok: #FFFFFF;
   --banner-bg: #1B0C41;
   --banner-ink: #F4F2F9;
   --cold: #1B0C41;
@@ -43,6 +46,9 @@
     --on-accent: #1B0C41;
     --accent-tint: #2F1B3D;
     --focus: #F7D13D;
+    --ok: #63D49C;
+    --ok-tint: #14362A;
+    --on-ok: #0C2418;
     --banner-bg: #2A1A52;
     --banner-ink: #F2EDFB;
   }
@@ -195,7 +201,18 @@ h1 {
 .opt.is-on .opt-letter { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .locked .opt input { cursor: default; }
-.locked .opt:not(.is-on) { opacity: 0.5; }
+.locked .opt:not(.is-on):not(.is-correct) { opacity: 0.5; }
+
+/* after sending: the correct answer in green, with a written tag so colour is not the only cue */
+.opt { flex-wrap: wrap; }
+.opt-body { flex: 1 1 0; }
+.opt-tag { display: none; flex: 0 0 100%; padding-inline-start: 2.8rem; font-size: 0.9rem; font-weight: 600; }
+.opt.is-correct, .opt.is-wrong { row-gap: 0.25rem; }
+.opt.is-correct .opt-tag, .opt.is-wrong .opt-tag { display: block; }
+.opt.is-correct { border-color: var(--ok); background: var(--ok-tint); }
+.opt.is-correct .opt-letter { background: var(--ok); border-color: var(--ok); color: var(--on-ok); }
+.opt.is-correct .opt-tag { color: var(--ok); }
+.opt.is-wrong .opt-tag { color: var(--accent); }
 
 /* the problem's figure and the answer graphs */
 .fig-box {
@@ -214,7 +231,10 @@ h1 {
 .graph-curve { stroke: var(--accent); }
 .opts.graphs { grid-template-columns: 1fr 1fr; }
 .opts.graphs .opt { flex-direction: column; align-items: stretch; gap: 0.2rem; padding: 0.55rem 0.5rem 0.35rem; }
+.opts.graphs .opt { flex-wrap: nowrap; }
+.opts.graphs .opt-body { flex: none; }
 .opts.graphs .opt-letter { align-self: flex-start; }
+.opts.graphs .opt-tag { flex: none; padding-inline-start: 0; padding-bottom: 0.2rem; }
 
 /* math runs left to right inside the Hebrew text */
 .m {
@@ -365,7 +385,8 @@ h1 {
 
   /* ---------------- the questions ----------------
      The correct answers are deliberately not in this file: the page is public,
-     so the answer key lives only in the Google Apps Script next to the sheet. */
+     so the answer key lives only in the Google Apps Script next to the sheet,
+     which hands it back in its reply after a student's answers are saved. */
   const LETTERS = ['א', 'ב', 'ג', 'ד'];
   const m = (s) => '<span class="m" dir="ltr">' + s + '</span>';
   const graph = (d) =>
@@ -441,6 +462,7 @@ h1 {
   const state = {
     answers: QUESTIONS.map(() => null),
     locked: false,
+    key: null, // the correct answers, received from the sheet's script only after sending
     sending: false,
     sendId: null // one id per student, reused on retries so the sheet never gets the same answers twice
   };
@@ -596,7 +618,7 @@ h1 {
         input.addEventListener('change', () => choose(i, j));
         const body = el('span', 'opt-body');
         body.innerHTML = html;
-        label.append(input, el('span', 'opt-letter', LETTERS[j]), body);
+        label.append(input, el('span', 'opt-letter', LETTERS[j]), body, el('span', 'opt-tag'));
         group.append(label);
       });
 
@@ -622,7 +644,13 @@ h1 {
       const labels = $('q' + (i + 1)).querySelectorAll('.opt');
       labels.forEach((label, j) => {
         const on = state.answers[i] === j;
+        const right = !!state.key && state.key[i] === j;
+        const wrong = !!state.key && on && !right;
         label.classList.toggle('is-on', on);
+        label.classList.toggle('is-correct', right);
+        label.classList.toggle('is-wrong', wrong);
+        label.querySelector('.opt-tag').textContent =
+          right ? (on ? '✓ נכון: זו הבחירה שלך' : '✓ התשובה הנכונה') : (wrong ? '✗ הבחירה שלך' : '');
         label.querySelector('input').checked = on;
       });
       const answered = state.answers[i] !== null;
@@ -649,6 +677,7 @@ h1 {
   function lock(entry) {
     state.locked = true;
     state.answers = entry.answers.slice();
+    state.key = entry.key || null;
     paint();
     $('questions').querySelectorAll('input').forEach((n) => { n.disabled = true; });
     $('questions').classList.add('locked');
@@ -661,7 +690,12 @@ h1 {
       who.textContent = entry.name;
       line.append('תודה, ', who, '. ');
     }
-    line.append('התשובות שבחרת מסומנות למטה.');
+    if (state.key) {
+      const right = state.answers.filter((a, i) => a === state.key[i]).length;
+      line.append('ענית נכון על ' + right + ' מתוך ' + NQ + '. התשובות הנכונות מסומנות למטה בירוק.');
+    } else {
+      line.append('התשובות שבחרת מסומנות למטה.');
+    }
     $('done').hidden = false;
   }
 
@@ -673,12 +707,19 @@ h1 {
     const answers = QUESTIONS.map((q, i) =>
       (Number.isInteger(raw[i]) && raw[i] >= 0 && raw[i] < q.options.length) ? raw[i] : null);
     if (answers.some((a) => a === null)) return null;
-    return { name, answers };
+    return { name, answers, key: cleanKey(d.key) };
+  }
+
+  function cleanKey(raw) {
+    if (!Array.isArray(raw) || raw.length !== NQ) return null;
+    const ok = raw.every((k, i) => Number.isInteger(k) && k >= 0 && k < QUESTIONS[i].options.length);
+    return ok ? raw.slice() : null;
   }
 
   /* Sends one student's answers to the Google Sheet.
      The body goes as text/plain so the browser sends it without a preflight request,
-     which Apps Script cannot answer; the script replies with JSON {ok: true}. */
+     which Apps Script cannot answer; the script replies with JSON {ok: true, key: [...]},
+     where key holds the correct answers so they can be shown once the student has sent. */
   async function post(payload) {
     const ctrl = window.AbortController ? new AbortController() : null;
     const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 20000);
@@ -693,6 +734,7 @@ h1 {
       if (!res.ok) throw new Error('http ' + res.status);
       const out = await res.json();
       if (!out || out.ok !== true) throw new Error('refused');
+      return out;
     } finally {
       clearTimeout(timer);
     }
@@ -745,14 +787,16 @@ h1 {
     btn.disabled = true;
     btn.textContent = 'שולחים…';
     try {
+      let out;
       try {
-        await post(payload);
+        out = await post(payload);
       } catch (first) {
         await wait(900 + Math.random() * 600);
-        await post(payload); // same id, so a first attempt that did arrive is not saved twice
+        out = await post(payload); // same id, so a first attempt that did arrive is not saved twice
       }
-      memory.write({ id: payload.id, name, answers: payload.answers }); // the ID number is not kept on the device
-      lock({ name, answers: payload.answers });
+      const key = cleanKey(out.key);
+      memory.write({ id: payload.id, name, answers: payload.answers, key }); // the ID number is not kept on the device
+      lock({ name, answers: payload.answers, key });
       window.scrollTo(0, 0);
       $('done').focus({ preventScroll: true });
     } catch (e) {
