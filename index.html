@@ -261,10 +261,10 @@ h1 {
 .fields { margin-top: 2.9rem; display: grid; gap: 1.1rem 1rem; grid-template-columns: 1fr; }
 @media (min-width: 480px) {
   .fields { grid-template-columns: 1fr 1fr; }
-  .field.wide { grid-column: 1 / -1; max-width: 16rem; }
 }
 .field label { display: block; font-weight: 600; margin-bottom: 0.45rem; }
 .field input[dir="ltr"] { text-align: right; }
+.field .hint { margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--muted); }
 .field input {
   width: 100%;
   font: inherit;
@@ -337,7 +337,7 @@ h1 {
     </div>
 
     <h1>עבודת כיתה 30.11.2026</h1>
-    <p class="lede" id="lede">שתי שאלות קצרות. בחרו תשובה אחת בכל שאלה, מלאו את פרטיכם ושלחו.</p>
+    <p class="lede" id="lede">שתי שאלות קצרות. בחרו תשובה אחת בכל שאלה, מלאו את פרטיכם ואת הקוד מהפתק ושלחו.</p>
 
     <div class="done" id="done" tabindex="-1" hidden>
       <p class="done-title">התשובות נשלחו</p>
@@ -356,9 +356,14 @@ h1 {
           <label for="lastName">שם משפחה</label>
           <input id="lastName" type="text" autocomplete="family-name" maxlength="40" enterkeyhint="next">
         </div>
-        <div class="field wide">
+        <div class="field">
           <label for="idNumber">תעודת זהות</label>
-          <input id="idNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="9" dir="ltr" enterkeyhint="send">
+          <input id="idNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="9" dir="ltr" enterkeyhint="next">
+        </div>
+        <div class="field">
+          <label for="slipCode">הקוד מהפתק</label>
+          <input id="slipCode" type="text" inputmode="numeric" autocomplete="off" maxlength="3" dir="ltr" enterkeyhint="send" aria-describedby="slipHint">
+          <p class="hint" id="slipHint">המספר שעל הפתק שקיבלתם בכיתה. כל קוד פועל פעם אחת בלבד.</p>
         </div>
       </div>
       <p class="note" id="formMsg" role="alert" hidden></p>
@@ -434,6 +439,10 @@ h1 {
     }
   ];
   const NQ = QUESTIONS.length;
+
+  /* Each student gets a paper slip in class with a number in this range; the sheet's script accepts each number once. */
+  const CODE_MIN = 1;
+  const CODE_MAX = 115;
 
   /* ---------------- helpers ---------------- */
   const $ = (id) => document.getElementById(id);
@@ -733,7 +742,11 @@ h1 {
       });
       if (!res.ok) throw new Error('http ' + res.status);
       const out = await res.json();
-      if (!out || out.ok !== true) throw new Error('refused');
+      if (!out || out.ok !== true) {
+        const refusal = new Error('refused');
+        refusal.reason = (out && typeof out.error === 'string') ? out.error : 'refused';
+        throw refusal;
+      }
       return out;
     } finally {
       clearTimeout(timer);
@@ -742,7 +755,7 @@ h1 {
 
   function showFallback(payload) {
     const picks = payload.answers.map((a, i) => (i + 1) + LETTERS[a]).join(' ');
-    $('fallbackLine').value = payload.lastName + ' ' + payload.firstName + ' | ת״ז ' + payload.idNumber + ' | ' + picks;
+    $('fallbackLine').value = 'קוד ' + payload.code + ' | ' + payload.lastName + ' ' + payload.firstName + ' | ת״ז ' + payload.idNumber + ' | ' + picks;
     $('fallback').hidden = false;
   }
 
@@ -770,10 +783,17 @@ h1 {
     if (firstName.length < 2) { showMsg('כתבו את שמכם הפרטי לפני השליחה.'); $('firstName').focus(); return; }
     if (lastName.length < 2) { showMsg('כתבו את שם המשפחה לפני השליחה.'); $('lastName').focus(); return; }
     if (!/^\d{7,9}$/.test(idNumber)) { showMsg('כתבו מספר תעודת זהות תקין, בספרות בלבד.'); $('idNumber').focus(); return; }
+    const codeText = $('slipCode').value.trim();
+    const code = /^\d{1,3}$/.test(codeText) ? Number(codeText) : NaN;
+    if (!(code >= CODE_MIN && code <= CODE_MAX)) {
+      showMsg('כתבו את הקוד שעל הפתק: מספר בין ' + CODE_MIN + ' ל־' + CODE_MAX + '.');
+      $('slipCode').focus();
+      return;
+    }
     const name = firstName + ' ' + lastName;
 
     if (!state.sendId) state.sendId = newId();
-    const payload = { id: state.sendId, firstName, lastName, idNumber, answers: state.answers.slice() };
+    const payload = { id: state.sendId, code, firstName, lastName, idNumber, answers: state.answers.slice() };
 
     if (!configured) {
       showMsg('האתר עדיין לא מחובר לגיליון התשובות, ולכן התשובות לא נשלחו.');
@@ -791,6 +811,7 @@ h1 {
       try {
         out = await post(payload);
       } catch (first) {
+        if (first && first.reason) throw first; // the script answered and said no; sending again would not help
         await wait(900 + Math.random() * 600);
         out = await post(payload); // same id, so a first attempt that did arrive is not saved twice
       }
@@ -800,8 +821,17 @@ h1 {
       window.scrollTo(0, 0);
       $('done').focus({ preventScroll: true });
     } catch (e) {
-      showMsg('השליחה לא הצליחה. בדקו את החיבור לרשת ושלחו שוב.');
-      showFallback(payload);
+      const reason = e && e.reason;
+      if (reason === 'code_used') {
+        showMsg('הקוד ' + payload.code + ' כבר שומש, ולכן התשובות לא נשלחו. בדקו את המספר שעל הפתק; אם הוא נכון, פנו למרצה.');
+        $('slipCode').focus();
+      } else if (reason === 'bad_code') {
+        showMsg('הקוד לא תקין. כתבו את המספר שעל הפתק: בין ' + CODE_MIN + ' ל־' + CODE_MAX + '.');
+        $('slipCode').focus();
+      } else {
+        showMsg('השליחה לא הצליחה. בדקו את החיבור לרשת ושלחו שוב.');
+        showFallback(payload);
+      }
     } finally {
       state.sending = false;
       btn.disabled = false;
@@ -813,7 +843,7 @@ h1 {
   buildQuiz();
   $('setupNote').hidden = configured;
   $('submitBtn').addEventListener('click', send);
-  $('idNumber').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); send(); } });
+  $('slipCode').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); send(); } });
   $('fallbackLine').addEventListener('focus', (ev) => ev.target.select());
 
   // Opening the page with #reset at the end of the address clears this device's record (useful after a test run).
