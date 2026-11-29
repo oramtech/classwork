@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>שאלון כיתה: הולכת חום דו־ממדית</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #F4F2F9;
+  --surface: #FFFFFF;
+  --ink: #1B0C41;
+  --muted: #5F5878;
+  --line: #D9D4E8;
+  --accent: #A52C60;
+  --accent-strong: #8A2250;
+  --on-accent: #FFFFFF;
+  --accent-tint: #F8EAF1;
+  --focus: #1B0C41;
+  --banner-bg: #1B0C41;
+  --banner-ink: #F4F2F9;
+  --cold: #1B0C41;
+  --serif: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  --sans: "IBM Plex Sans Hebrew", "Heebo", "Arial Hebrew", Arial, sans-serif;
+  --math: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #130926;
+    --surface: #1D1138;
+    --ink: #F2EDFB;
+    --muted: #B0A7CC;
+    --line: #372A5E;
+    --accent: #F59A4A;
+    --accent-strong: #FFB573;
+    --on-accent: #1B0C41;
+    --accent-tint: #2F1B3D;
+    --focus: #F7D13D;
+    --banner-bg: #2A1A52;
+    --banner-ink: #F2EDFB;
+  }
+}
+
+*, *::before, *::after { box-sizing: inherit; }
+[hidden] { display: none !important; }
+
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 100px);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--cold);
+}
+
+/* ---------- the plate: progress strip ---------- */
+.strip {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  height: 64px;
+  background: var(--cold);
+  overflow: hidden;
+}
+.strip canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.segs { position: absolute; inset: 0; display: flex; }
+.seg {
+  flex: 1;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.seg span {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 0.95rem/1 var(--sans);
+  color: #EFE8FF;
+  border: 1.5px solid rgba(239, 232, 255, 0.5);
+}
+.seg.is-hot span {
+  background: #1B0C41;
+  border-color: #1B0C41;
+  color: #F7D13D;
+}
+.seg:focus-visible { outline: none; }
+.seg:focus-visible span { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+@media (min-width: 720px) { .strip { height: 84px; } }
+
+/* ---------- page ---------- */
+.wrap { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: clamp(2.2rem, 9vw, 3.5rem);
+  line-height: 1.08;
+  margin: 0 0 0.7rem;
+}
+.lede { color: var(--muted); margin: 0 0 2.4rem; max-width: 34rem; }
+
+.done {
+  margin: 0 0 2.4rem;
+  padding: 1.25rem 1.25rem 1.1rem;
+  border-radius: 12px;
+  color: var(--banner-ink);
+  background:
+    linear-gradient(to left, #4A0C6B, #A52C60, #ED6925, #F7D13D) top / 100% 5px no-repeat,
+    var(--banner-bg);
+}
+.done:focus { outline: none; }
+.done-title { font: 700 1.5rem/1.2 var(--serif); margin: 0 0 0.25rem; }
+.done-text { margin: 0; opacity: 0.86; }
+
+/* ---------- questions ---------- */
+.questions { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.7rem; }
+.q-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.9rem;
+  align-items: baseline;
+  margin-bottom: 1rem;
+}
+.q-num { font: 900 2.3rem/1 var(--serif); color: var(--accent); }
+.q-text { font: 500 1.22rem/1.6 var(--serif); margin: 0; }
+.q-miss { display: none; margin: 0.6rem 0 0; color: var(--accent); font-weight: 600; }
+.q.is-missing .q-miss { display: block; }
+
+.opts { display: grid; gap: 0.55rem; }
+.opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.4rem;
+  padding: 0.65rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opt-letter {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.opt-body { min-width: 0; }
+.opt.is-on { border-color: var(--accent); background: var(--accent-tint); }
+.opt.is-on .opt-letter { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.locked .opt input { cursor: default; }
+.locked .opt:not(.is-on) { opacity: 0.5; }
+
+/* math runs left to right inside the Hebrew text */
+.m {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--math);
+  font-size: 1.06em;
+  white-space: nowrap;
+}
+.m sup, .m sub { font-size: 0.68em; line-height: 0; }
+.opt-body .m { font-size: 1.18em; }
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.14em;
+  line-height: 1.2;
+}
+.frac > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 0.22em 0.1em; }
+.frac > span:last-child { padding: 0.12em 0.22em 0; }
+
+/* ---------- name + send ---------- */
+.name-block { margin-top: 2.9rem; }
+.name-block label { display: block; font-weight: 600; margin-bottom: 0.45rem; }
+.name-block input {
+  width: 100%;
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 0.8rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.name-block input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.note {
+  margin: 1rem 0 0;
+  padding: 0.8rem 1rem;
+  border-inline-start: 4px solid var(--accent);
+  background: var(--accent-tint);
+  border-radius: 6px;
+}
+.note.setup { margin: 0 0 2rem; }
+.note p { margin: 0 0 0.6rem; }
+.note p:last-child { margin-bottom: 0; }
+.note code { direction: ltr; unicode-bidi: isolate; font-size: 0.95em; }
+.note textarea {
+  width: 100%;
+  font: inherit;
+  resize: none;
+  padding: 0.6rem 0.7rem;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.btn {
+  font: 600 1.1rem/1 var(--sans);
+  min-height: 3.4rem;
+  margin-top: 1.3rem;
+  padding: 0.9rem 1.7rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 0.15s;
+}
+.btn:hover { background: var(--accent-strong); }
+.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+@media (min-width: 560px) { .btn { width: auto; } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="strip" id="strip">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <nav class="segs" id="segs" aria-label="מעבר בין השאלות"></nav>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="note setup" id="setupNote" hidden>
+      <p>האתר עדיין לא מחובר לגיליון התשובות, ולכן תשובות לא יישמרו. הדביקו את כתובת ה־Web app מ־Google בשורה <code>ENDPOINT</code> שבקובץ <code>index.html</code>.</p>
+    </div>
+
+    <h1>הולכת חום דו־ממדית</h1>
+    <p class="lede" id="lede">ארבע שאלות קצרות. בחרו תשובה אחת בכל שאלה, כתבו את שמכם ושלחו.</p>
+
+    <div class="done" id="done" tabindex="-1" hidden>
+      <p class="done-title">התשובות נשלחו</p>
+      <p class="done-text" id="doneText"></p>
+    </div>
+
+    <ol class="questions" id="questions"></ol>
+
+    <div id="sendBlock">
+      <div class="name-block">
+        <label for="name">שם מלא</label>
+        <input id="name" type="text" autocomplete="name" maxlength="60" enterkeyhint="send">
+      </div>
+      <p class="note" id="formMsg" role="alert" hidden></p>
+      <div class="note" id="fallback" hidden>
+        <p>אם השליחה ממשיכה להיכשל, העתיקו את השורה הבאה ושלחו אותה למרצה:</p>
+        <textarea id="fallbackLine" readonly rows="2" aria-label="התשובות שלך להעתקה"></textarea>
+      </div>
+      <button class="btn" id="submitBtn" type="button">שליחת התשובות</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     הגדרה אחת שצריך לעדכן: כתובת ה־Web app של Google Apps Script.
+     הדביקו כאן את הכתובת שמסתיימת ב־/exec (ראו ההוראות בקובץ google-apps-script.gs).
+     ===================================================================== */
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzNda_4AdxvdaAPfZLcntSUtI4ggKKPftRWJpg_Ifif-dulCbXQ7SJ8f70qvTEjbA0lbA/exec';
+
+  /* ---------------- the questions ----------------
+     The correct answers are deliberately not in this file: the page is public,
+     so the answer key lives only in the Google Apps Script next to the sheet. */
+  const LETTERS = ['א', 'ב', 'ג', 'ד'];
+  const m = (s) => '<span class="m" dir="ltr">' + s + '</span>';
+  const fr = (n, d) => '<span class="frac"><span>' + n + '</span><span>' + d + '</span></span>';
+  const d1 = (v) => fr('∂<i>T</i>', '∂<i>' + v + '</i>');
+  const d2 = (v) => fr('∂<sup>2</sup><i>T</i>', '∂<i>' + v + '</i><sup>2</sup>');
+
+  const QUESTIONS = [
+    {
+      text: 'בלוח מתקיימת הולכת חום דו־ממדית במצב מתמיד, בלי יצירת חום פנימית ועם מוליכות תרמית ' + m('<i>k</i>') +
+        ' קבועה. איזו משוואה מתארת את שדה הטמפרטורה ' + m('<i>T</i>(<i>x</i>, <i>y</i>)') + '?',
+      options: [
+        m(d1('x') + ' + ' + d1('y') + ' = 0'),
+        m(d2('x') + ' − ' + d2('y') + ' = 0'),
+        m(fr('∂<sup>2</sup><i>T</i>', '∂<i>x</i> ∂<i>y</i>') + ' = 0'),
+        m(d2('x') + ' + ' + d2('y') + ' = 0')
+      ]
+    },
+    {
+      text: 'בחומר איזוטרופי במצב מתמיד, מה הקשר בין קווי זרימת החום לבין האיזותרמות?',
+      options: [
+        'ניצבים זה לזה',
+        'מקבילים זה לזה',
+        'נחתכים תמיד בזווית של 45°',
+        'אין ביניהם קשר גאומטרי קבוע'
+      ]
+    },
+    {
+      text: 'פותרים בעיית הולכה דו־ממדית במצב מתמיד, בלי יצירת חום, בשיטת ההפרשים הסופיים על רשת ריבועית ' +
+        m('Δ<i>x</i> = Δ<i>y</i>') + '. הטמפרטורות בארבעת הצמתים השכנים לצומת פנימי הן ' +
+        m('100 °C') + ', ' + m('60 °C') + ', ' + m('80 °C') + ' ו־' + m('40 °C') +
+        '. מהי הטמפרטורה בצומת הפנימי?',
+      options: [m('56 °C'), m('70 °C'), m('93.3 °C'), m('140 °C')]
+    },
+    {
+      text: 'גורם הצורה להולכה בין שני משטחים איזותרמיים הוא ' + m('<i>S</i> = 2.5 m') +
+        '. המוליכות התרמית של החומר שביניהם היא ' + m('<i>k</i> = 0.8 W/(m·K)') +
+        ', וטמפרטורות המשטחים הן ' + m('<i>T</i><sub>1</sub> = 30 °C') + ' ו־' + m('<i>T</i><sub>2</sub> = 10 °C') +
+        '. מהו קצב מעבר החום בין המשטחים?',
+      options: [m('6.4 W'), m('16 W'), m('40 W'), m('62.5 W')]
+    }
+  ];
+  const NQ = QUESTIONS.length;
+
+  /* ---------------- helpers ---------------- */
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const configured = /^https:\/\/\S+$/.test(ENDPOINT);
+
+  /* Remembers on this device that the quiz was sent, so a reload shows the sent state. */
+  const STORE_KEY = 'heat2d-quiz-v1';
+  const memory = {
+    read() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } },
+    write(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+    clear() { try { localStorage.removeItem(STORE_KEY); } catch (e) { /* private mode */ } }
+  };
+  function newId() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+
+  const state = {
+    answers: QUESTIONS.map(() => null),
+    locked: false,
+    sending: false,
+    sendId: null // one id per student, reused on retries so the sheet never gets the same answers twice
+  };
+
+  /* ---------------- the plate ----------------
+     The strip is a thin plate. Its top and side edges are held cold; the bottom edge
+     is split into one segment per question, and a segment turns hot once its question
+     is answered. The temperature field is the steady solution of Laplace's equation,
+     relaxed with Gauss-Seidel sweeps and drawn in ten bands so the band edges are isotherms. */
+  const plate = (() => {
+    const host = $('strip');
+    const canvas = $('field');
+    let ctx = null;
+    try { ctx = canvas.getContext('2d'); } catch (e) { ctx = null; }
+    if (!ctx) return { set() {}, layout() {} }; // the strip stays a plain cold band
+    const NY = 14;
+    const LEVELS = 10;
+    const STOPS = [[27, 12, 65], [74, 12, 107], [120, 28, 109], [165, 44, 96], [207, 68, 70], [237, 105, 37], [251, 155, 6], [247, 209, 61]];
+    const lut = new Uint8ClampedArray((LEVELS + 1) * 3);
+    for (let i = 0; i <= LEVELS; i++) {
+      const t = (i / LEVELS) * (STOPS.length - 1);
+      const a = Math.min(Math.floor(t), STOPS.length - 2);
+      const f = t - a;
+      for (let c = 0; c < 3; c++) lut[i * 3 + c] = STOPS[a][c] + (STOPS[a + 1][c] - STOPS[a][c]) * f;
+    }
+
+    let NX = 0, W = 0, H = 0, T = null, img = null, X0 = null, FX = null, raf = 0;
+    let hot = QUESTIONS.map(() => false);
+
+    function boundary() {
+      if (!T) return;
+      const row = (NY - 1) * NX;
+      for (let x = 0; x < NX; x++) {
+        // question 1 sits at the right end, as the page reads right to left
+        const seg = NQ - 1 - Math.min(NQ - 1, Math.floor((x * NQ) / NX));
+        T[row + x] = (x > 0 && x < NX - 1 && hot[seg]) ? 1 : 0;
+      }
+    }
+    function sweep() {
+      let delta = 0;
+      for (let y = 1; y < NY - 1; y++) {
+        const r = y * NX;
+        for (let x = 1; x < NX - 1; x++) {
+          const i = r + x;
+          const v = (T[i - 1] + T[i + 1] + T[i - NX] + T[i + NX]) * 0.25;
+          const d = v > T[i] ? v - T[i] : T[i] - v;
+          if (d > delta) delta = d;
+          T[i] = v;
+        }
+      }
+      return delta;
+    }
+    function draw() {
+      if (!img) return;
+      const data = img.data;
+      for (let py = 0; py < H; py++) {
+        const gy = (py / (H - 1)) * (NY - 1);
+        const y0 = Math.min(Math.floor(gy), NY - 2);
+        const fy = gy - y0;
+        const r0 = y0 * NX, r1 = r0 + NX;
+        for (let px = 0; px < W; px++) {
+          const x0 = X0[px], fx = FX[px];
+          const top = T[r0 + x0] + (T[r0 + x0 + 1] - T[r0 + x0]) * fx;
+          const bot = T[r1 + x0] + (T[r1 + x0 + 1] - T[r1 + x0]) * fx;
+          let k = Math.floor((top + (bot - top) * fy) * LEVELS + 1e-4);
+          if (k < 0) k = 0; else if (k > LEVELS) k = LEVELS;
+          const o = (py * W + px) * 4;
+          data[o] = lut[k * 3];
+          data[o + 1] = lut[k * 3 + 1];
+          data[o + 2] = lut[k * 3 + 2];
+          data[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    function settle() {
+      for (let i = 0; i < 800; i++) if (sweep() < 1e-4) break;
+      draw();
+    }
+    function tick() {
+      let d = 0;
+      for (let i = 0; i < 3; i++) d = sweep();
+      draw();
+      raf = d > 4e-4 ? requestAnimationFrame(tick) : 0;
+    }
+    function layout() {
+      const cw = host.clientWidth, ch = host.clientHeight;
+      if (!cw || !ch) return;
+      const w = Math.min(Math.round(cw), 800);
+      const h = Math.max(24, Math.round((w * ch) / cw));
+      const nx = Math.max(40, Math.min(240, Math.round((NY * cw) / ch)));
+      if (w === W && h === H && nx === NX) return;
+      W = w; H = h; NX = nx;
+      canvas.width = W; canvas.height = H;
+      img = ctx.createImageData(W, H);
+      T = new Float32Array(NX * NY);
+      X0 = new Uint16Array(W); FX = new Float32Array(W);
+      for (let px = 0; px < W; px++) {
+        const gx = (px / (W - 1)) * (NX - 1);
+        const x0 = Math.min(Math.floor(gx), NX - 2);
+        X0[px] = x0; FX[px] = gx - x0;
+      }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      boundary();
+      settle();
+    }
+    function set(next) {
+      const changed = next.some((v, i) => v !== hot[i]);
+      hot = next.slice();
+      if (!T || !changed) return;
+      boundary();
+      if (reduceMotion.matches) settle();
+      else if (!raf) raf = requestAnimationFrame(tick);
+    }
+
+    if (window.ResizeObserver) new ResizeObserver(layout).observe(host);
+    else window.addEventListener('resize', layout);
+    layout();
+    return { set, layout };
+  })();
+
+  /* ---------------- the quiz ---------------- */
+  function buildQuiz() {
+    const list = $('questions');
+    const segs = $('segs');
+    QUESTIONS.forEach((q, i) => {
+      const li = el('li', 'q');
+      li.id = 'q' + (i + 1);
+
+      const head = el('div', 'q-head');
+      const num = el('span', 'q-num', String(i + 1));
+      const text = el('p', 'q-text');
+      text.id = 'qt' + (i + 1);
+      text.innerHTML = q.text; // our own static markup, no outside values
+      head.append(num, text);
+
+      const group = el('div', 'opts');
+      group.setAttribute('role', 'radiogroup');
+      group.setAttribute('aria-labelledby', text.id);
+      q.options.forEach((html, j) => {
+        const label = el('label', 'opt');
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'q' + (i + 1);
+        input.value = String(j);
+        input.addEventListener('change', () => choose(i, j));
+        const body = el('span', 'opt-body');
+        body.innerHTML = html;
+        label.append(input, el('span', 'opt-letter', LETTERS[j]), body);
+        group.append(label);
+      });
+
+      li.append(head, group, el('p', 'q-miss', 'בחרו תשובה לשאלה הזו.'));
+      list.append(li);
+
+      const seg = el('button', 'seg');
+      seg.type = 'button';
+      seg.append(el('span', null, String(i + 1)));
+      seg.addEventListener('click', () => {
+        li.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      });
+      segs.append(seg);
+    });
+    paint();
+  }
+
+  function paint() {
+    const segs = $('segs').children;
+    QUESTIONS.forEach((q, i) => {
+      const labels = $('q' + (i + 1)).querySelectorAll('.opt');
+      labels.forEach((label, j) => {
+        const on = state.answers[i] === j;
+        label.classList.toggle('is-on', on);
+        label.querySelector('input').checked = on;
+      });
+      const answered = state.answers[i] !== null;
+      segs[i].classList.toggle('is-hot', answered);
+      segs[i].setAttribute('aria-label', 'שאלה ' + (i + 1) + (answered ? ': נענתה' : ': עדיין בלי תשובה'));
+    });
+    plate.set(state.answers.map((a) => a !== null));
+  }
+
+  function choose(i, j) {
+    if (state.locked) return;
+    state.answers[i] = j;
+    $('q' + (i + 1)).classList.remove('is-missing');
+    showMsg('');
+    paint();
+  }
+
+  function showMsg(text) {
+    const box = $('formMsg');
+    box.textContent = text;
+    box.hidden = !text;
+  }
+
+  function lock(entry) {
+    state.locked = true;
+    state.answers = entry.answers.slice();
+    paint();
+    $('questions').querySelectorAll('input').forEach((n) => { n.disabled = true; });
+    $('questions').classList.add('locked');
+    $('sendBlock').hidden = true;
+    $('lede').hidden = true;
+    const line = $('doneText');
+    line.textContent = '';
+    if (entry.name) {
+      const who = document.createElement('bdi');
+      who.textContent = entry.name;
+      line.append('תודה, ', who, '. ');
+    }
+    line.append('התשובות שבחרת מסומנות למטה.');
+    $('done').hidden = false;
+  }
+
+  /* What is kept on the device is checked before use, like any outside value. */
+  function clean(d) {
+    if (!d || typeof d !== 'object') return null;
+    const name = typeof d.name === 'string' ? d.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    const raw = Array.isArray(d.answers) ? d.answers : [];
+    const answers = QUESTIONS.map((q, i) =>
+      (Number.isInteger(raw[i]) && raw[i] >= 0 && raw[i] < q.options.length) ? raw[i] : null);
+    if (answers.some((a) => a === null)) return null;
+    return { name, answers };
+  }
+
+  /* Sends one student's answers to the Google Sheet.
+     The body goes as text/plain so the browser sends it without a preflight request,
+     which Apps Script cannot answer; the script replies with JSON {ok: true}. */
+  async function post(payload) {
+    const ctrl = window.AbortController ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 20000);
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (!res.ok) throw new Error('http ' + res.status);
+      const out = await res.json();
+      if (!out || out.ok !== true) throw new Error('refused');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function showFallback(payload) {
+    const picks = payload.answers.map((a, i) => (i + 1) + LETTERS[a]).join(' ');
+    $('fallbackLine').value = payload.name + ' | ' + picks;
+    $('fallback').hidden = false;
+  }
+
+  async function send() {
+    if (state.locked || state.sending) return;
+    $('fallback').hidden = true;
+
+    const missing = [];
+    state.answers.forEach((a, i) => {
+      const miss = a === null;
+      $('q' + (i + 1)).classList.toggle('is-missing', miss);
+      if (miss) missing.push(i + 1);
+    });
+    if (missing.length) {
+      showMsg(missing.length === 1
+        ? 'שאלה ' + missing[0] + ' נשארה בלי תשובה.'
+        : 'נשארו שאלות בלי תשובה: ' + missing.join(', ') + '.');
+      $('q' + missing[0]).scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      return;
+    }
+    const name = $('name').value.replace(/\s+/g, ' ').trim();
+    if (name.length < 2) {
+      showMsg('כתבו את שמכם המלא לפני השליחה.');
+      $('name').focus();
+      return;
+    }
+
+    if (!state.sendId) state.sendId = newId();
+    const payload = { id: state.sendId, name, answers: state.answers.slice() };
+
+    if (!configured) {
+      showMsg('האתר עדיין לא מחובר לגיליון התשובות, ולכן התשובות לא נשלחו.');
+      showFallback(payload);
+      return;
+    }
+
+    showMsg('');
+    state.sending = true;
+    const btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'שולחים…';
+    try {
+      try {
+        await post(payload);
+      } catch (first) {
+        await wait(900 + Math.random() * 600);
+        await post(payload); // same id, so a first attempt that did arrive is not saved twice
+      }
+      memory.write({ id: payload.id, name, answers: payload.answers });
+      lock({ name, answers: payload.answers });
+      window.scrollTo(0, 0);
+      $('done').focus({ preventScroll: true });
+    } catch (e) {
+      showMsg('השליחה לא הצליחה. בדקו את החיבור לרשת ושלחו שוב.');
+      showFallback(payload);
+    } finally {
+      state.sending = false;
+      btn.disabled = false;
+      btn.textContent = 'שליחת התשובות';
+    }
+  }
+
+  /* ---------------- start ---------------- */
+  buildQuiz();
+  $('setupNote').hidden = configured;
+  $('submitBtn').addEventListener('click', send);
+  $('name').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); send(); } });
+  $('fallbackLine').addEventListener('focus', (ev) => ev.target.select());
+
+  // Opening the page with #reset at the end of the address clears this device's record (useful after a test run).
+  if (location.hash === '#reset') {
+    memory.clear();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* not essential */ }
+  }
+  const saved = clean(memory.read());
+  if (saved) lock(saved);
+})();
+</script>
+</body>
+</html>
