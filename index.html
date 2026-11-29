@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>שאלון כיתה: הולכת חום דו־ממדית</title>
+<title>שאלון כיתה: מעבר חום</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
@@ -197,6 +197,25 @@ h1 {
 .locked .opt input { cursor: default; }
 .locked .opt:not(.is-on) { opacity: 0.5; }
 
+/* the problem's figure and the answer graphs */
+.fig-box {
+  margin: 0 0 1.1rem;
+  padding: 0.9rem 0.6rem 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.fig, .graph-svg { display: block; width: 100%; height: auto; direction: ltr; font-family: var(--math); }
+.fig { max-width: 26rem; margin: 0 auto; }
+.fig-line, .graph-axes { stroke: var(--ink); }
+.fig-flow { stroke: var(--accent); }
+.fig-text, .graph-text { fill: var(--ink); }
+.graph-guides { stroke: var(--muted); }
+.graph-curve { stroke: var(--accent); }
+.opts.graphs { grid-template-columns: 1fr 1fr; }
+.opts.graphs .opt { flex-direction: column; align-items: stretch; gap: 0.2rem; padding: 0.55rem 0.5rem 0.35rem; }
+.opts.graphs .opt-letter { align-self: flex-start; }
+
 /* math runs left to right inside the Hebrew text */
 .m {
   direction: ltr;
@@ -219,9 +238,14 @@ h1 {
 .frac > span:last-child { padding: 0.12em 0.22em 0; }
 
 /* ---------- name + send ---------- */
-.name-block { margin-top: 2.9rem; }
-.name-block label { display: block; font-weight: 600; margin-bottom: 0.45rem; }
-.name-block input {
+.fields { margin-top: 2.9rem; display: grid; gap: 1.1rem 1rem; grid-template-columns: 1fr; }
+@media (min-width: 480px) {
+  .fields { grid-template-columns: 1fr 1fr; }
+  .field.wide { grid-column: 1 / -1; max-width: 16rem; }
+}
+.field label { display: block; font-weight: 600; margin-bottom: 0.45rem; }
+.field input[dir="ltr"] { text-align: right; }
+.field input {
   width: 100%;
   font: inherit;
   font-size: 1.1rem;
@@ -231,7 +255,8 @@ h1 {
   background: var(--surface);
   color: var(--ink);
 }
-.name-block input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.declare { margin: 2rem 0 0; padding-top: 1.3rem; border-top: 1.5px solid var(--line); }
 
 .note {
   margin: 1rem 0 0;
@@ -291,8 +316,8 @@ h1 {
       <p>האתר עדיין לא מחובר לגיליון התשובות, ולכן תשובות לא יישמרו. הדביקו את כתובת ה־Web app מ־Google בשורה <code>ENDPOINT</code> שבקובץ <code>index.html</code>.</p>
     </div>
 
-    <h1>הולכת חום דו־ממדית</h1>
-    <p class="lede" id="lede">ארבע שאלות קצרות. בחרו תשובה אחת בכל שאלה, כתבו את שמכם ושלחו.</p>
+    <h1>מעבר חום</h1>
+    <p class="lede" id="lede">שתי שאלות קצרות. בחרו תשובה אחת בכל שאלה, מלאו את פרטיכם ושלחו.</p>
 
     <div class="done" id="done" tabindex="-1" hidden>
       <p class="done-title">התשובות נשלחו</p>
@@ -302,15 +327,27 @@ h1 {
     <ol class="questions" id="questions"></ol>
 
     <div id="sendBlock">
-      <div class="name-block">
-        <label for="name">שם מלא</label>
-        <input id="name" type="text" autocomplete="name" maxlength="60" enterkeyhint="send">
+      <div class="fields">
+        <div class="field">
+          <label for="firstName">שם פרטי</label>
+          <input id="firstName" type="text" autocomplete="given-name" maxlength="40" enterkeyhint="next">
+        </div>
+        <div class="field">
+          <label for="lastName">שם משפחה</label>
+          <input id="lastName" type="text" autocomplete="family-name" maxlength="40" enterkeyhint="next">
+        </div>
+        <div class="field wide">
+          <label for="idNumber">תעודת זהות</label>
+          <input id="idNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="9" dir="ltr" enterkeyhint="send">
+        </div>
       </div>
       <p class="note" id="formMsg" role="alert" hidden></p>
       <div class="note" id="fallback" hidden>
         <p>אם השליחה ממשיכה להיכשל, העתיקו את השורה הבאה ושלחו אותה למרצה:</p>
         <textarea id="fallbackLine" readonly rows="2" aria-label="התשובות שלך להעתקה"></textarea>
       </div>
+      <!-- ההצהרה: את תאריך ההרצאה משנים כאן -->
+      <p class="declare">אני מצהיר/ה שאני מגיש/ה דף זה לאחר שמילאתי אותו בזמן שנכחתי בכיתה בהרצאה שהתקיימה בתאריך 1.12.2026.</p>
       <button class="btn" id="submitBtn" type="button">שליחת התשובות</button>
     </div>
   </div>
@@ -331,43 +368,48 @@ h1 {
      so the answer key lives only in the Google Apps Script next to the sheet. */
   const LETTERS = ['א', 'ב', 'ג', 'ד'];
   const m = (s) => '<span class="m" dir="ltr">' + s + '</span>';
-  const fr = (n, d) => '<span class="frac"><span>' + n + '</span><span>' + d + '</span></span>';
-  const d1 = (v) => fr('∂<i>T</i>', '∂<i>' + v + '</i>');
-  const d2 = (v) => fr('∂<sup>2</sup><i>T</i>', '∂<i>' + v + '</i><sup>2</sup>');
+  const graph = (d) =>
+    '<svg class="graph-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" font-size="16" aria-hidden="true">' +
+    '<g class="graph-guides" fill="none" stroke-width="1" stroke-dasharray="3 3"><path d="M34 34 H186"/><path d="M186 22 V126"/><path d="M110 34 V126"/></g>' +
+    '<g class="graph-axes" fill="none" stroke-width="1.4"><path d="M34 126 V10"/><path d="M34 126 H210"/><path d="M30 16 L34 8 L38 16"/><path d="M204 122 L212 126 L204 130"/></g>' +
+    '<path class="graph-curve" d="' + d + '" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<g class="graph-text"><text x="44" y="17" font-style="italic">T</text>' +
+    '<text x="9" y="38"><tspan font-style="italic">T</tspan><tspan dy="4" font-size="11">0</tspan></text>' +
+    '<text x="110" y="144" text-anchor="middle"><tspan font-style="italic">L</tspan><tspan dx="1">/2</tspan></text>' +
+    '<text x="186" y="144" text-anchor="middle" font-style="italic">L</text>' +
+    '<text x="207" y="144" font-style="italic">x</text></g></svg>';
+
+  /* The four answer curves of question 2, drawn from the fin equation for a rod held at T0 at both ends. */
+  const CURVES = [
+    'M34.0 34.0 L35.3 34.8 L36.5 35.6 L37.8 36.4 L39.1 37.2 L40.3 38.0 L41.6 38.8 L42.9 39.6 L44.1 40.4 L45.4 41.2 L46.7 41.9 L47.9 42.7 L49.2 43.5 L50.5 44.2 L51.7 45.0 L53.0 45.7 L54.3 46.5 L55.5 47.2 L56.8 47.9 L58.1 48.7 L59.3 49.4 L60.6 50.1 L61.9 50.8 L63.1 51.5 L64.4 52.3 L65.7 53.0 L66.9 53.7 L68.2 54.4 L69.5 55.0 L70.7 55.7 L72.0 56.4 L73.3 57.1 L74.5 57.8 L75.8 58.4 L77.1 59.1 L78.3 59.8 L79.6 60.4 L80.9 61.1 L82.1 61.8 L83.4 62.4 L84.7 63.0 L85.9 63.7 L87.2 64.3 L88.5 65.0 L89.7 65.6 L91.0 66.2 L92.3 66.9 L93.5 67.5 L94.8 68.1 L96.1 68.7 L97.3 69.3 L98.6 70.0 L99.9 70.6 L101.1 71.2 L102.4 71.8 L103.7 72.4 L104.9 73.0 L106.2 73.6 L107.5 74.2 L108.7 74.8 L110.0 75.3 L111.3 75.3 L112.5 75.2 L113.8 75.2 L115.1 75.1 L116.3 74.9 L117.6 74.8 L118.9 74.7 L120.1 74.5 L121.4 74.3 L122.7 74.1 L123.9 73.9 L125.2 73.6 L126.5 73.3 L127.7 73.1 L129.0 72.7 L130.3 72.4 L131.5 72.1 L132.8 71.7 L134.1 71.3 L135.3 70.9 L136.6 70.5 L137.9 70.0 L139.1 69.6 L140.4 69.1 L141.7 68.5 L142.9 68.0 L144.2 67.5 L145.5 66.9 L146.7 66.3 L148.0 65.6 L149.3 65.0 L150.5 64.3 L151.8 63.6 L153.1 62.9 L154.3 62.1 L155.6 61.4 L156.9 60.6 L158.1 59.7 L159.4 58.9 L160.7 58.0 L161.9 57.1 L163.2 56.2 L164.5 55.2 L165.7 54.2 L167.0 53.2 L168.3 52.2 L169.5 51.1 L170.8 50.0 L172.1 48.8 L173.3 47.6 L174.6 46.4 L175.9 45.2 L177.1 43.9 L178.4 42.6 L179.7 41.3 L180.9 39.9 L182.2 38.5 L183.5 37.0 L184.7 35.5 L186.0 34.0',
+    'M34.0 34.0 L35.3 35.7 L36.5 37.4 L37.8 39.1 L39.1 40.7 L40.3 42.2 L41.6 43.8 L42.9 45.2 L44.1 46.6 L45.4 48.0 L46.7 49.4 L47.9 50.7 L49.2 52.0 L50.5 53.2 L51.7 54.4 L53.0 55.6 L54.3 56.7 L55.5 57.8 L56.8 58.8 L58.1 59.8 L59.3 60.8 L60.6 61.8 L61.9 62.7 L63.1 63.6 L64.4 64.5 L65.7 65.3 L66.9 66.1 L68.2 66.9 L69.5 67.7 L70.7 68.4 L72.0 69.1 L73.3 69.7 L74.5 70.4 L75.8 71.0 L77.1 71.6 L78.3 72.2 L79.6 72.7 L80.9 73.2 L82.1 73.7 L83.4 74.2 L84.7 74.6 L85.9 75.0 L87.2 75.4 L88.5 75.8 L89.7 76.2 L91.0 76.5 L92.3 76.8 L93.5 77.1 L94.8 77.3 L96.1 77.6 L97.3 77.8 L98.6 78.0 L99.9 78.2 L101.1 78.3 L102.4 78.5 L103.7 78.6 L104.9 78.7 L106.2 78.7 L107.5 78.8 L108.7 78.8 L110.0 78.8 L111.3 78.8 L112.5 78.8 L113.8 78.7 L115.1 78.7 L116.3 78.6 L117.6 78.5 L118.9 78.3 L120.1 78.2 L121.4 78.0 L122.7 77.8 L123.9 77.6 L125.2 77.3 L126.5 77.1 L127.7 76.8 L129.0 76.5 L130.3 76.2 L131.5 75.8 L132.8 75.4 L134.1 75.0 L135.3 74.6 L136.6 74.2 L137.9 73.7 L139.1 73.2 L140.4 72.7 L141.7 72.2 L142.9 71.6 L144.2 71.0 L145.5 70.4 L146.7 69.7 L148.0 69.1 L149.3 68.4 L150.5 67.7 L151.8 66.9 L153.1 66.1 L154.3 65.3 L155.6 64.5 L156.9 63.6 L158.1 62.7 L159.4 61.8 L160.7 60.8 L161.9 59.8 L163.2 58.8 L164.5 57.8 L165.7 56.7 L167.0 55.6 L168.3 54.4 L169.5 53.2 L170.8 52.0 L172.1 50.7 L173.3 49.4 L174.6 48.0 L175.9 46.6 L177.1 45.2 L178.4 43.8 L179.7 42.2 L180.9 40.7 L182.2 39.1 L183.5 37.4 L184.7 35.7 L186.0 34.0',
+    'M34.0 34.0 L35.3 34.8 L36.5 35.6 L37.8 36.4 L39.1 37.1 L40.3 37.9 L41.6 38.6 L42.9 39.4 L44.1 40.1 L45.4 40.8 L46.7 41.5 L47.9 42.1 L49.2 42.8 L50.5 43.4 L51.7 44.1 L53.0 44.7 L54.3 45.3 L55.5 45.9 L56.8 46.5 L58.1 47.1 L59.3 47.7 L60.6 48.2 L61.9 48.8 L63.1 49.3 L64.4 49.8 L65.7 50.3 L66.9 50.8 L68.2 51.3 L69.5 51.8 L70.7 52.3 L72.0 52.7 L73.3 53.2 L74.5 53.6 L75.8 54.0 L77.1 54.4 L78.3 54.8 L79.6 55.2 L80.9 55.6 L82.1 56.0 L83.4 56.4 L84.7 56.7 L85.9 57.1 L87.2 57.4 L88.5 57.7 L89.7 58.0 L91.0 58.3 L92.3 58.6 L93.5 58.9 L94.8 59.2 L96.1 59.5 L97.3 59.7 L98.6 60.0 L99.9 60.2 L101.1 60.5 L102.4 60.7 L103.7 60.9 L104.9 61.1 L106.2 61.3 L107.5 61.5 L108.7 61.6 L110.0 61.8 L111.3 63.2 L112.5 64.6 L113.8 65.9 L115.1 67.1 L116.3 68.2 L117.6 69.3 L118.9 70.3 L120.1 71.2 L121.4 72.0 L122.7 72.8 L123.9 73.6 L125.2 74.2 L126.5 74.9 L127.7 75.4 L129.0 75.9 L130.3 76.3 L131.5 76.7 L132.8 77.0 L134.1 77.3 L135.3 77.5 L136.6 77.7 L137.9 77.8 L139.1 77.8 L140.4 77.8 L141.7 77.7 L142.9 77.6 L144.2 77.5 L145.5 77.2 L146.7 76.9 L148.0 76.6 L149.3 76.2 L150.5 75.8 L151.8 75.2 L153.1 74.7 L154.3 74.0 L155.6 73.3 L156.9 72.6 L158.1 71.8 L159.4 70.9 L160.7 69.9 L161.9 68.9 L163.2 67.9 L164.5 66.7 L165.7 65.5 L167.0 64.2 L168.3 62.8 L169.5 61.3 L170.8 59.8 L172.1 58.2 L173.3 56.5 L174.6 54.7 L175.9 52.8 L177.1 50.8 L178.4 48.7 L179.7 46.6 L180.9 44.3 L182.2 41.9 L183.5 39.4 L184.7 36.7 L186.0 34.0',
+    'M34.0 34.0 L35.3 36.7 L36.5 39.4 L37.8 41.9 L39.1 44.3 L40.3 46.6 L41.6 48.7 L42.9 50.8 L44.1 52.8 L45.4 54.7 L46.7 56.5 L47.9 58.2 L49.2 59.8 L50.5 61.3 L51.7 62.8 L53.0 64.2 L54.3 65.5 L55.5 66.7 L56.8 67.9 L58.1 68.9 L59.3 69.9 L60.6 70.9 L61.9 71.8 L63.1 72.6 L64.4 73.3 L65.7 74.0 L66.9 74.7 L68.2 75.2 L69.5 75.8 L70.7 76.2 L72.0 76.6 L73.3 76.9 L74.5 77.2 L75.8 77.5 L77.1 77.6 L78.3 77.7 L79.6 77.8 L80.9 77.8 L82.1 77.8 L83.4 77.7 L84.7 77.5 L85.9 77.3 L87.2 77.0 L88.5 76.7 L89.7 76.3 L91.0 75.9 L92.3 75.4 L93.5 74.9 L94.8 74.2 L96.1 73.6 L97.3 72.8 L98.6 72.0 L99.9 71.2 L101.1 70.3 L102.4 69.3 L103.7 68.2 L104.9 67.1 L106.2 65.9 L107.5 64.6 L108.7 63.2 L110.0 61.8 L111.3 61.6 L112.5 61.5 L113.8 61.3 L115.1 61.1 L116.3 60.9 L117.6 60.7 L118.9 60.5 L120.1 60.2 L121.4 60.0 L122.7 59.7 L123.9 59.5 L125.2 59.2 L126.5 58.9 L127.7 58.6 L129.0 58.3 L130.3 58.0 L131.5 57.7 L132.8 57.4 L134.1 57.1 L135.3 56.7 L136.6 56.4 L137.9 56.0 L139.1 55.6 L140.4 55.2 L141.7 54.8 L142.9 54.4 L144.2 54.0 L145.5 53.6 L146.7 53.2 L148.0 52.7 L149.3 52.3 L150.5 51.8 L151.8 51.3 L153.1 50.8 L154.3 50.3 L155.6 49.8 L156.9 49.3 L158.1 48.8 L159.4 48.2 L160.7 47.7 L161.9 47.1 L163.2 46.5 L164.5 45.9 L165.7 45.3 L167.0 44.7 L168.3 44.1 L169.5 43.4 L170.8 42.8 L172.1 42.1 L173.3 41.5 L174.6 40.8 L175.9 40.1 L177.1 39.4 L178.4 38.6 L179.7 37.9 L180.9 37.1 L182.2 36.4 L183.5 35.6 L184.7 34.8 L186.0 34.0'
+  ];
+  const CURVE_ALT = [
+    'ירידה מתונה עד אמצע הצלע, מינימום חד בדיוק באמצע, ועלייה עד הקצה הימני',
+    'עקומה סימטרית וחלקה עם מינימום באמצע הצלע',
+    'ירידה מתונה בחצי השמאלי, שבירה באמצע, מינימום בחצי הימני ועלייה תלולה עד הקצה',
+    'ירידה תלולה ומינימום בחצי השמאלי, שבירה באמצע ועלייה מתונה עד הקצה הימני'
+  ];
+  const FIGURE = "<svg class=\"fig\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 186\" role=\"img\" aria-label=\"צלע באורך L בין שני קירות בטמפרטורה T0. החצי השמאלי עשוי מחומר a והחצי הימני מחומר b. הצלע מוקפת זורם בטמפרטורה נמוכה מ־T0.\">\n  <g class=\"fig-flow\" fill=\"none\" stroke-width=\"1.3\">\n    <path d=\"M150 32 V58 M146.5 52 L150 59 L153.5 52\"/>\n    <path d=\"M165 32 V58 M161.5 52 L165 59 L168.5 52\"/>\n    <path d=\"M180 32 V58 M176.5 52 L180 59 L183.5 52\"/>\n    <path d=\"M195 32 V58 M191.5 52 L195 59 L198.5 52\"/>\n    <path d=\"M210 32 V58 M206.5 52 L210 59 L213.5 52\"/>\n  </g>\n  <g class=\"fig-line\" fill=\"none\" stroke-width=\"1.6\">\n    <rect x=\"24\" y=\"70\" width=\"44\" height=\"96\"/>\n    <rect x=\"292\" y=\"70\" width=\"44\" height=\"96\"/>\n    <rect x=\"68\" y=\"104\" width=\"224\" height=\"14\"/>\n    <path d=\"M180 104 V118\"/>\n  </g>\n  <g class=\"fig-text\" font-size=\"16\">\n    <text x=\"180\" y=\"22\" text-anchor=\"middle\"><tspan font-style=\"italic\">T</tspan><tspan dy=\"4\" font-size=\"11\">∞</tspan><tspan dy=\"-4\" dx=\"6\">&lt;</tspan><tspan dx=\"6\" font-style=\"italic\">T</tspan><tspan dy=\"4\" font-size=\"11\">0</tspan><tspan dy=\"-4\">,</tspan><tspan dx=\"8\" font-style=\"italic\">h</tspan></text>\n    <text x=\"46\" y=\"96\" text-anchor=\"middle\"><tspan font-style=\"italic\">T</tspan><tspan dy=\"4\" font-size=\"11\">0</tspan></text>\n    <text x=\"314\" y=\"96\" text-anchor=\"middle\"><tspan font-style=\"italic\">T</tspan><tspan dy=\"4\" font-size=\"11\">0</tspan></text>\n    <text x=\"84\" y=\"98\" text-anchor=\"middle\"><tspan font-style=\"italic\">k</tspan><tspan dy=\"4\" font-size=\"11\" font-style=\"italic\">a</tspan></text>\n    <text x=\"196\" y=\"98\" text-anchor=\"middle\"><tspan font-style=\"italic\">k</tspan><tspan dy=\"4\" font-size=\"11\" font-style=\"italic\">b</tspan></text>\n    <text x=\"124\" y=\"138\" text-anchor=\"middle\"><tspan font-style=\"italic\">L</tspan><tspan dx=\"1\">/2</tspan></text>\n    <text x=\"236\" y=\"138\" text-anchor=\"middle\"><tspan font-style=\"italic\">L</tspan><tspan dx=\"1\">/2</tspan></text>\n    <text x=\"180\" y=\"174\" text-anchor=\"middle\" font-size=\"19\"><tspan font-style=\"italic\">k</tspan><tspan dy=\"5\" font-size=\"13\" font-style=\"italic\">b</tspan><tspan dy=\"-5\" dx=\"7\">&lt;</tspan><tspan dx=\"7\" font-style=\"italic\">k</tspan><tspan dy=\"5\" font-size=\"13\" font-style=\"italic\">a</tspan></text>\n  </g>\n</svg>";
 
   const QUESTIONS = [
     {
-      text: 'בלוח מתקיימת הולכת חום דו־ממדית במצב מתמיד, בלי יצירת חום פנימית ועם מוליכות תרמית ' + m('<i>k</i>') +
-        ' קבועה. איזו משוואה מתארת את שדה הטמפרטורה ' + m('<i>T</i>(<i>x</i>, <i>y</i>)') + '?',
+      text: 'מספר ' + m('Biot') + ' מבטא את היחס בין:',
       options: [
-        m(d1('x') + ' + ' + d1('y') + ' = 0'),
-        m(d2('x') + ' − ' + d2('y') + ' = 0'),
-        m(fr('∂<sup>2</sup><i>T</i>', '∂<i>x</i> ∂<i>y</i>') + ' = 0'),
-        m(d2('x') + ' + ' + d2('y') + ' = 0')
+        'קצב הולכת החום בגוף לבין קצב אגירת האנרגיה התרמית בו',
+        'ההתנגדות התרמית להולכה בתוך הגוף לבין ההתנגדות התרמית להסעה על פני הגוף',
+        'מעבר החום בהסעה לבין מעבר החום בהולכה דרך שכבת הזורם',
+        'הדיפוזיביות של התנע לבין הדיפוזיביות התרמית של הזורם'
       ]
     },
     {
-      text: 'בחומר איזוטרופי במצב מתמיד, מה הקשר בין קווי זרימת החום לבין האיזותרמות?',
-      options: [
-        'ניצבים זה לזה',
-        'מקבילים זה לזה',
-        'נחתכים תמיד בזווית של 45°',
-        'אין ביניהם קשר גאומטרי קבוע'
-      ]
-    },
-    {
-      text: 'פותרים בעיית הולכה דו־ממדית במצב מתמיד, בלי יצירת חום, בשיטת ההפרשים הסופיים על רשת ריבועית ' +
-        m('Δ<i>x</i> = Δ<i>y</i>') + '. הטמפרטורות בארבעת הצמתים השכנים לצומת פנימי הן ' +
-        m('100 °C') + ', ' + m('60 °C') + ', ' + m('80 °C') + ' ו־' + m('40 °C') +
-        '. מהי הטמפרטורה בצומת הפנימי?',
-      options: [m('56 °C'), m('70 °C'), m('93.3 °C'), m('140 °C')]
-    },
-    {
-      text: 'גורם הצורה להולכה בין שני משטחים איזותרמיים הוא ' + m('<i>S</i> = 2.5 m') +
-        '. המוליכות התרמית של החומר שביניהם היא ' + m('<i>k</i> = 0.8 W/(m·K)') +
-        ', וטמפרטורות המשטחים הן ' + m('<i>T</i><sub>1</sub> = 30 °C') + ' ו־' + m('<i>T</i><sub>2</sub> = 10 °C') +
-        '. מהו קצב מעבר החום בין המשטחים?',
-      options: [m('6.4 W'), m('16 W'), m('40 W'), m('62.5 W')]
+      text: 'צלע מורכבת משני חומרים, כמתואר באיור. איזה גרף מתאר נכון את פילוג הטמפרטורה לאורך הצלע?',
+      figure: FIGURE,
+      graphs: true,
+      options: CURVES.map(graph),
+      alt: CURVE_ALT
     }
   ];
   const NQ = QUESTIONS.length;
@@ -385,7 +427,7 @@ h1 {
   const configured = /^https:\/\/\S+$/.test(ENDPOINT);
 
   /* Remembers on this device that the quiz was sent, so a reload shows the sent state. */
-  const STORE_KEY = 'heat2d-quiz-v1';
+  const STORE_KEY = 'classwork-2026-12-01';
   const memory = {
     read() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } },
     write(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } },
@@ -535,7 +577,13 @@ h1 {
       text.innerHTML = q.text; // our own static markup, no outside values
       head.append(num, text);
 
-      const group = el('div', 'opts');
+      let figure = null;
+      if (q.figure) {
+        figure = el('div', 'fig-box');
+        figure.innerHTML = q.figure; // our own static drawing
+      }
+
+      const group = el('div', 'opts' + (q.graphs ? ' graphs' : ''));
       group.setAttribute('role', 'radiogroup');
       group.setAttribute('aria-labelledby', text.id);
       q.options.forEach((html, j) => {
@@ -544,6 +592,7 @@ h1 {
         input.type = 'radio';
         input.name = 'q' + (i + 1);
         input.value = String(j);
+        if (q.alt) input.setAttribute('aria-label', 'תשובה ' + LETTERS[j] + ': ' + q.alt[j]);
         input.addEventListener('change', () => choose(i, j));
         const body = el('span', 'opt-body');
         body.innerHTML = html;
@@ -551,7 +600,9 @@ h1 {
         group.append(label);
       });
 
-      li.append(head, group, el('p', 'q-miss', 'בחרו תשובה לשאלה הזו.'));
+      li.append(head);
+      if (figure) li.append(figure);
+      li.append(group, el('p', 'q-miss', 'בחרו תשובה לשאלה הזו.'));
       list.append(li);
 
       const seg = el('button', 'seg');
@@ -649,7 +700,7 @@ h1 {
 
   function showFallback(payload) {
     const picks = payload.answers.map((a, i) => (i + 1) + LETTERS[a]).join(' ');
-    $('fallbackLine').value = payload.name + ' | ' + picks;
+    $('fallbackLine').value = payload.lastName + ' ' + payload.firstName + ' | ת״ז ' + payload.idNumber + ' | ' + picks;
     $('fallback').hidden = false;
   }
 
@@ -670,15 +721,17 @@ h1 {
       $('q' + missing[0]).scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
       return;
     }
-    const name = $('name').value.replace(/\s+/g, ' ').trim();
-    if (name.length < 2) {
-      showMsg('כתבו את שמכם המלא לפני השליחה.');
-      $('name').focus();
-      return;
-    }
+    const tidy = (id) => $(id).value.replace(/\s+/g, ' ').trim();
+    const firstName = tidy('firstName');
+    const lastName = tidy('lastName');
+    const idNumber = $('idNumber').value.replace(/[\s-]/g, '');
+    if (firstName.length < 2) { showMsg('כתבו את שמכם הפרטי לפני השליחה.'); $('firstName').focus(); return; }
+    if (lastName.length < 2) { showMsg('כתבו את שם המשפחה לפני השליחה.'); $('lastName').focus(); return; }
+    if (!/^\d{7,9}$/.test(idNumber)) { showMsg('כתבו מספר תעודת זהות תקין, בספרות בלבד.'); $('idNumber').focus(); return; }
+    const name = firstName + ' ' + lastName;
 
     if (!state.sendId) state.sendId = newId();
-    const payload = { id: state.sendId, name, answers: state.answers.slice() };
+    const payload = { id: state.sendId, firstName, lastName, idNumber, answers: state.answers.slice() };
 
     if (!configured) {
       showMsg('האתר עדיין לא מחובר לגיליון התשובות, ולכן התשובות לא נשלחו.');
@@ -698,7 +751,7 @@ h1 {
         await wait(900 + Math.random() * 600);
         await post(payload); // same id, so a first attempt that did arrive is not saved twice
       }
-      memory.write({ id: payload.id, name, answers: payload.answers });
+      memory.write({ id: payload.id, name, answers: payload.answers }); // the ID number is not kept on the device
       lock({ name, answers: payload.answers });
       window.scrollTo(0, 0);
       $('done').focus({ preventScroll: true });
@@ -716,7 +769,7 @@ h1 {
   buildQuiz();
   $('setupNote').hidden = configured;
   $('submitBtn').addEventListener('click', send);
-  $('name').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); send(); } });
+  $('idNumber').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); send(); } });
   $('fallbackLine').addEventListener('focus', (ev) => ev.target.select());
 
   // Opening the page with #reset at the end of the address clears this device's record (useful after a test run).
